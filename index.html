@@ -509,17 +509,10 @@ const store={get(k){try{return JSON.parse(localStorage.getItem(KEY+k))}catch(e){
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;
 
-/* Música: marimba suave generada en el navegador */
-const Music=(()=>{let ctx,g,timer,on=false,i=0,nt=0;const stp=60/100/2;
- const MEL=[74,0,76,78,0,79,81,0,79,78,0,76, 74,0,0,71,0,0,74,0,76,74,0,0, 72,0,74,76,0,78,79,0,78,76,0,72, 71,0,0,67,0,0,71,0,72,74,0,0];
- const BASS=[55,55,52,52,48,48,50,50];
- function hit(m,t,v,d){const f=440*2**((m-69)/12);[[1,v,d],[3.9,v*.25,d*.25],[10,v*.06,d*.08]].forEach(([k,a,dd])=>{const o=ctx.createOscillator(),e=ctx.createGain();o.type='sine';o.frequency.value=f*k;e.gain.setValueAtTime(0,t);e.gain.linearRampToValueAtTime(a,t+.004);e.gain.exponentialRampToValueAtTime(.0001,t+dd);o.connect(e);e.connect(g);o.start(t);o.stop(t+dd+.02)})}
- function tick(){while(nt<ctx.currentTime+.4){const k=i%48,m=MEL[k];
-  if(m){hit(m,nt,.2,.9);if(k%6==0)hit(m,nt+stp/2,.1,.5)}
-  if(k%3==0)hit(BASS[(k/6|0)%8]-12,nt,k%6?.07:.14,1.2);
-  nt+=stp;i++}}
- return{play(){try{if(!ctx){ctx=new(window.AudioContext||window.webkitAudioContext)();g=ctx.createGain();g.gain.value=.5;g.connect(ctx.destination)}ctx.resume();nt=ctx.currentTime+.1;clearInterval(timer);timer=setInterval(tick,100);on=true}catch(e){on=false}return on},
-  stop(){clearInterval(timer);if(ctx)ctx.suspend();on=false},get on(){return on}}})();
+/* Música: archivo local, iniciado por la interacción de apertura */
+const Music=(()=>{const audio=new Audio('cancion.mp3');audio.loop=true;audio.volume=.5;let on=false;
+ return{play(){return audio.play().then(()=>{on=true;return true}).catch(()=>{on=false;return false})},
+  stop(){audio.pause();on=false},get on(){return on}}})();
 const mb=$('#music');
 mb.addEventListener('click',()=>{Music.on?Music.stop():Music.play();mb.classList.toggle('on',Music.on)});
 
@@ -541,7 +534,7 @@ if(VIDEO){document.documentElement.classList.add('vid');
 /* Apertura del portón */
 $('#seal').addEventListener('click',()=>{const gt=$('#gate');if(gt.classList.contains('open'))return;gt.classList.add('open');
  document.documentElement.classList.add('opened');
- if(Music.play())mb.classList.add('on');mb.classList.add('show');
+  Music.play().then(ok=>{if(ok)mb.classList.add('on')});mb.classList.add('show');
  setTimeout(()=>{gt.classList.add('gone');document.documentElement.classList.remove('lock')},2300);
  setTimeout(()=>gt.remove(),3400)});
 
